@@ -1,2 +1,0 @@
-# OTS
-Order Tracking System
