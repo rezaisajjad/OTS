@@ -19,5 +19,8 @@ EXPOSE 8000
 # Run the application using uvicorn
 CMD ["uvicorn", "run:app", "--host", "0.0.0.0", "--port", "8000"]
 
+
+### build docker image
+# docker build -t myapp .  
 ### runnig container command
 # docker run -p 8000:8000 myapp
