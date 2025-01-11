@@ -9,16 +9,14 @@ COPY requirements.txt .
 
 # Install Python dependencies
 RUN pip install -r requirements.txt
+RUN pip install pymysql
+RUN pip install cryptography
 
 # Copy the rest of the application code
 COPY . .
 
-# Expose the FastAPI application port
-EXPOSE 8000
-
-# Run the application using uvicorn
-CMD ["uvicorn", "run:app", "--host", "0.0.0.0", "--port", "8000"]
-
+# Run the application using uvicorn, using the PORT environment variable
+CMD ["python", "run.py"]
 
 ### build docker image
 # docker build -t myapp .  
