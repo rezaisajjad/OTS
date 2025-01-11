@@ -44,29 +44,36 @@ class OrderScheme:
         id: int
         class Config:
             orm_mode = True  # Enables ORM mapping for SQLAlchemy models
+class OrderDB:
+    @staticmethod
+    def get_order_by_id(order_id: int, db: Session):
+        return db.query(Order).filter(Order.id == order_id).first()
 
-# Create an order
-def create_order(db: Session, user_id: int, product: str, count: int, address: str, status: OrderStatus):
-    db_order = Order(user_id=user_id, product=product, count=count, address=address, status=status)
-    db.add(db_order)
-    db.commit()
-    db.refresh(db_order)
-    return db_order
+    @staticmethod
+    def create_order(order_data: OrderScheme.OrderCreate, db: Session) -> Order:
+        new_order = Order(
+            user_id=order_data.user_id,
+            product=order_data.product,
+            count=order_data.count,
+            address=order_data.address,
+            status=order_data.status
+        )
+        db.add(new_order)
+        db.commit()
+        db.refresh(new_order)
+        return new_order
 
-# Read all orders
-def get_orders(db: Session, skip: int = 0, limit: int = 100):
-    return db.query(Order).offset(skip).limit(limit).all()
+    @staticmethod
+    def update_order(order_id: int, order_data: OrderScheme.OrderCreate, db: Session) -> Order:
+        db_order = db.query(Order).filter(Order.id == order_id).first()
+        if not db_order:
+            return None
 
-# Get an order by ID
-def get_order_by_id(db: Session, order_id: int):
-    return db.query(Order).filter(Order.id == order_id).first()
+        db_order.product = order_data.product or db_order.product
+        db_order.count = order_data.count or db_order.count
+        db_order.address = order_data.address or db_order.address
+        db_order.status = order_data.status or db_order.status
 
-# Update order status
-def update_order_status(db: Session, order_id: int, status: OrderStatus):
-    db_order = db.query(Order).filter(Order.id == order_id).first()
-    if db_order:
-        db_order.status = status
         db.commit()
         db.refresh(db_order)
         return db_order
-    return None

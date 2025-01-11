@@ -1,4 +1,6 @@
-from .database import Base, engine
-from .order import Order
+from .database import Base, engine_master, engine_slave
 
-Base.metadata.create_all(bind=engine)
+
+print("Running::::Base.metadata.create_all(bind=engine_master)")
+Base.metadata.create_all(bind=engine_master)
+Base.metadata.create_all(bind=engine_slave)

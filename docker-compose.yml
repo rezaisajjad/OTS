@@ -3,7 +3,6 @@ version: '3.8'
 services:
   # Python application service
   app:
-    # build: .
     image: myapp
     container_name: myapp
     environment:
@@ -20,17 +19,24 @@ services:
 
   # MySQL master database service
   master_db:
-    image: mysql
+    image: mysql  # Specify version for consistency
     container_name: master_db
     environment:
       MYSQL_ROOT_PASSWORD: password
       MYSQL_DATABASE: master_db
+      MYSQL_ROOT_HOST: '%'
     ports:
       - "3306:3306"
     networks:
       - app_network
     volumes:
       - master_db_data:/var/lib/mysql
+    command:
+      --server-id=1
+      --log-bin=mysql-bin
+      --binlog-format=row
+      --gtid-mode=ON
+      --enforce-gtid-consistency=TRUE
 
   # MySQL slave database service
   slave_db:
@@ -39,6 +45,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: password
       MYSQL_DATABASE: slave_db
+      MYSQL_ROOT_HOST: '%'
     ports:
       - "3307:3306"
     networks:
@@ -53,6 +60,20 @@ services:
       --relay-log=relaylog
       --read-only=1
       --skip-slave-start
+    entrypoint: >
+      /bin/bash -c "
+        docker-entrypoint.sh mysqld &
+        sleep 10 && 
+        mysql -u root -ppassword -e \"
+          CHANGE MASTER TO 
+            MASTER_HOST='master_db', 
+            MASTER_USER='root', 
+            MASTER_PASSWORD='password', 
+            MASTER_LOG_FILE='mysql-bin.000001', 
+            MASTER_LOG_POS=4; 
+          START SLAVE;
+        \" && 
+        wait"
 
 volumes:
   master_db_data:
