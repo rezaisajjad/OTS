@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.models.database import SessionLocal
-from app.models.order import Order
+from app.models.order import Order, OrderStatus
 from app.models import order
 
 router = APIRouter()
