@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.models.database import SessionLocal
-from app.models.order import Order, OrderStatus
+from app.models.order import Order, OrderScheme, OrderStatus, OrderScheme
 from app.models import order
 
 router = APIRouter()
@@ -14,48 +14,39 @@ def get_db():
     finally:
         db.close()
 
-@router.post("/")
-def create_order(user_id: int, product: str, count: int, address: str, db: Session = Depends(get_db)):
-    new_order = Order(user_id=user_id, product=product, count=count, address=address)
+@router.post("/", response_model=OrderScheme.OrderRead)
+def create_order(order: OrderScheme.OrderCreate, db: Session = Depends(get_db)):
+    new_order = Order(
+        user_id=order.user_id,
+        product=order.product,
+        count=order.count,
+        address=order.address,
+        status=order.status
+    )
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
     return new_order
 
-@router.put("/")
-def read_orders(db: Session = Depends(get_db)):
-    return db.query(Order).all()
 
-
-@router.put("/{order_id}")
-def update_order(order_id: int, product: str = None, count: int = None, address: str = None, status: OrderStatus = None, db: Session = Depends(get_db)):
-    # Get the existing order
-    db_order = order.get_order_by_id(db, order_id)
+@router.put("/{order_id}", response_model=OrderScheme.OrderRead)
+def update_order(order_id: int, order: OrderScheme.OrderCreate, db: Session = Depends(get_db)):
+    db_order = db.query(Order).filter(Order.id == order_id).first()
     if db_order is None:
         raise HTTPException(status_code=404, detail="Order not found")
-    
-    # Update only the fields that were provided
-    if product is not None:
-        db_order.product = product
-    if count is not None:
-        db_order.count = count
-    if address is not None:
-        db_order.address = address
-    if status is not None:
-        db_order.status = status
-    
-    # Commit the changes to the database
+
+    db_order.product = order.product or db_order.product
+    db_order.count = order.count or db_order.count
+    db_order.address = order.address or db_order.address
+    db_order.status = order.status or db_order.status
+
     db.commit()
     db.refresh(db_order)
-
     return db_order
 
-@router.get("/orders/{order_id}/status")
+@router.get("/{order_id}/status", response_model=dict)
 def get_order_status(order_id: int, db: Session = Depends(get_db)):
-    # Retrieve the order by its ID
-    db_order = order.get_order_by_id(db, order_id)
+    db_order = db.query(Order).filter(Order.id == order_id).first()
     if db_order is None:
         raise HTTPException(status_code=404, detail="Order not found")
-    
-    # Return only the status
-    return {"order_id": order_id, "status": db_order.status}
+    return {"order_id": db_order.id, "status": db_order.status}

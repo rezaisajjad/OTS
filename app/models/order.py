@@ -1,9 +1,9 @@
+from typing import Optional
 from sqlalchemy import Column, Integer, String, ForeignKey, Enum
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
 from enum import Enum as PyEnum
 from app.models.database import Base
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
 
 class OrderStatus(PyEnum):
     pending = "Pending"
@@ -20,6 +20,30 @@ class Order(Base):
     address = Column(String, nullable=False)
     status = Column(Enum(OrderStatus), default=OrderStatus.pending)  # Default is Pending
 
+class OrderScheme:
+    # Enum for OrderStatus
+    class OrderStatus(str, Enum):
+        pending = "Pending"
+        accepted = "Accepted"
+        rejected = "Rejected"
+
+    # Base schema (shared fields)
+    class OrderBase(BaseModel):
+        user_id: int
+        product: str
+        count: int
+        address: str
+        status: Optional[OrderStatus] = OrderStatus.pending
+
+    # Schema for creating an order (no `id`)
+    class OrderCreate(OrderBase):
+        pass
+
+    # Schema for reading an order (includes `id`)
+    class OrderRead(OrderBase):
+        id: int
+        class Config:
+            orm_mode = True  # Enables ORM mapping for SQLAlchemy models
 
 # Create an order
 def create_order(db: Session, user_id: int, product: str, count: int, address: str, status: OrderStatus):
