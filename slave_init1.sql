@@ -1,1 +1,0 @@
--- This file can stay empty. The replication configuration happens in the container after startup.

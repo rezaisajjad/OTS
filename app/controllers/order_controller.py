@@ -22,5 +22,4 @@ def get_order_status(order_id: int, db: Session = Depends(get_db_slave)):
     db_order = OrderDB.get_order_by_id(order_id, db)
     if not db_order:
         raise HTTPException(status_code=404, detail="Order not found")
-    
     return {"order_id": db_order.id, "status": db_order.status}

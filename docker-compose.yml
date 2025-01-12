@@ -1,84 +1,57 @@
 version: '3.8'
 
 services:
-  # Python application service
+
+  postgres-master:
+    image: postgres:15
+    container_name: postgres-master
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: masterpassword
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432" # Remove in production
+    volumes:
+      - master_data:/var/lib/postgresql/data
+    networks:
+      - my-network
+
+  postgres-slave:
+    image: postgres:15
+    container_name: postgres-slave
+    depends_on:
+      - postgres-master
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: slavepassword
+      POSTGRES_DB: mydb
+    ports:
+      - "5433:5432" # Remove in production
+    volumes:
+      - slave_data:/var/lib/postgresql/data
+    command: ["sh", "-c", "while ! pg_isready -h postgres-master -p 5432; do sleep 1; done; pg_basebackup -h postgres-master -p 5432 -U postgres -P -v -R -Ft -z -C -W masterpassword - | tar -xzpf - -C /var/lib/postgresql/data && chown -R postgres:postgres /var/lib/postgresql/data && /usr/local/bin/postgres -c 'config_file=/etc/postgresql/postgresql.conf'"]
+
+    networks:
+      - my-network
+
   app:
     image: myapp
     container_name: myapp
     environment:
       - PORT=8899
-      - MASTER_DB_URI=mysql+pymysql://root:password@master_db:3306/master_db
-      - SLAVE_DB_URI=mysql+pymysql://root:password@slave_db:3306/slave_db
+      - MASTER_DB_URI=postgresql://postgres:masterpassword@postgres-master:5432/mydb
+      - SLAVE_DB_URI=postgresql://postgres:slavepassword@postgres-slave:5432/mydb
     ports:
       - "8000:8899"
     depends_on:
-      - master_db
-      - slave_db
+      - postgres-master
+      - postgres-slave
     networks:
-      - app_network
-
-  # MySQL master database service
-  master_db:
-    image: mysql  # Specify version for consistency
-    container_name: master_db
-    environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: master_db
-      MYSQL_ROOT_HOST: '%'
-    ports:
-      - "3306:3306"
-    networks:
-      - app_network
-    volumes:
-      - master_db_data:/var/lib/mysql
-    command:
-      --server-id=1
-      --log-bin=mysql-bin
-      --binlog-format=row
-      --gtid-mode=ON
-      --enforce-gtid-consistency=TRUE
-
-  # MySQL slave database service
-  slave_db:
-    image: mysql
-    container_name: slave_db
-    environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: slave_db
-      MYSQL_ROOT_HOST: '%'
-    ports:
-      - "3307:3306"
-    networks:
-      - app_network
-    volumes:
-      - slave_db_data:/var/lib/mysql
-    depends_on:
-      - master_db
-    command: >
-      --server-id=2
-      --log-bin=binlog
-      --relay-log=relaylog
-      --read-only=1
-      --skip-slave-start
-    entrypoint: >
-      /bin/bash -c "
-        docker-entrypoint.sh mysqld &
-        sleep 10 && 
-        mysql -u root -ppassword -e \"
-          CHANGE MASTER TO 
-            MASTER_HOST='master_db', 
-            MASTER_USER='root', 
-            MASTER_PASSWORD='password', 
-            MASTER_LOG_FILE='mysql-bin.000001', 
-            MASTER_LOG_POS=4; 
-          START SLAVE;
-        \" && 
-        wait"
-
-volumes:
-  master_db_data:
-  slave_db_data:
+      - my-network
 
 networks:
-  app_network:
-    driver: bridge
+  my-network:
+
+volumes:
+  master_data:
+  slave_data:

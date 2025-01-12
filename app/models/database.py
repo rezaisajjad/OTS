@@ -8,11 +8,18 @@ from typing import Generator
 engine_master = create_engine(MASTER_DB_URI, pool_size=5, max_overflow=10)
 engine_slave = create_engine(SLAVE_DB_URI, pool_size=5, max_overflow=10)
 
+# Base for models
+Base = declarative_base()
+
+# Import models after defining Base to avoid circular imports
+from app.models.order import Order, OrderStatus  # Ensure models use the same Base
+
+# Create tables in the master database
+Base.metadata.create_all(bind=engine_master)
+
 # Session creators for both Master and Slave
 SessionLocalMaster = sessionmaker(autocommit=False, autoflush=False, bind=engine_master)
 SessionLocalSlave = sessionmaker(autocommit=False, autoflush=False, bind=engine_slave)
-
-Base = declarative_base()
 
 # Dependency function to get session for the Master (write)
 def get_db_master() -> Generator:
