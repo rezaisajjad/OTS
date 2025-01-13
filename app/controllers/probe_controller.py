@@ -10,11 +10,11 @@ def check_db_connection(engine: Engine):
     try:
         # Attempt to connect to the database
         with engine.connect() as _:
-            print(f"Connection successful::{engine.url.host}::{datetime.now()} ")
+            print(f"INFO:\tConnection successful - {engine.url.host} - {datetime.now()} ")
             return True
     except Exception as e:
         # Handle database connection error
-        print(f"Connection failed::{engine.url.host}::{datetime.now()}::{str(e)} ")
+        print(f"INFO:\tConnection failed - {engine.url.host} - {datetime.now()}::{str(e)} ")
         return False
 
     
