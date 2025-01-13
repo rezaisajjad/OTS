@@ -1,67 +1,87 @@
-version: '3.8'
+x-postgres-common:
+  &postgres-common
+  image: postgres
+  user: postgres
+  restart: always
+  healthcheck:
+    test: 'pg_isready -U user --dbname=postgres'
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
 
 services:
 
-  postgres-master:
-    image: postgres:15
-    container_name: postgres-master
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: masterpassword
-      POSTGRES_DB: mydb
-    ports:
-      - "5432:5432" # Remove in production
-    volumes:
-      - master_data:/var/lib/postgresql/data
-    networks:
-      - my-network
+  postgres_primary:
+      <<: *postgres-common
+      ports:
+        - 5433:5432
+      environment:
+        POSTGRES_USER: user
+        POSTGRES_DB: mydb
+        POSTGRES_PASSWORD: password
+        POSTGRES_HOST_AUTH_METHOD: "scram-sha-256\nhost replication all 0.0.0.0/0 md5"
+        POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      command: |
+        postgres 
+        -c wal_level=replica 
+        -c hot_standby=on 
+        -c max_wal_senders=10 
+        -c max_replication_slots=10 
+        -c hot_standby_feedback=on
+      volumes:
+        - ./00_init.sql:/docker-entrypoint-initdb.d/00_init.sql
+      networks:
+        - my-network
 
-  postgres-slave:
-    image: postgres:15
-    container_name: postgres-slave
-    depends_on:
-      - postgres-master
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: slavepassword
-      POSTGRES_DB: mydb
-    ports:
-      - "5433:5432" # Remove in production
-    volumes:
-      - slave_data:/var/lib/postgresql/data
-    command: ["sh", "-c", "while ! pg_isready -h postgres-master -p 5432; do sleep 1; done; pg_basebackup -h postgres-master -p 5432 -U postgres -P -v -R -Ft -z -C -W masterpassword - | tar -xzpf - -C /var/lib/postgresql/data && chown -R postgres:postgres /var/lib/postgresql/data && /usr/local/bin/postgres -c 'config_file=/etc/postgresql/postgresql.conf'"]
+  postgres_replica:
+      <<: *postgres-common
+      ports:
+        - 5434:5432
+      environment:
+        PGUSER: replicator
+        PGPASSWORD: replicator_password
+      command: |
+        bash -c "
+        until pg_basebackup --pgdata=/var/lib/postgresql/data -R --slot=replication_slot --host=postgres_primary --port=5432
+        do
+        echo 'Waiting for primary to connect...'
+        sleep 1s
+        done
+        echo 'Backup done, starting replica...'
+        chmod 0700 /var/lib/postgresql/data
+        postgres
+        "
+      depends_on:
+        - postgres_primary
 
-    networks:
-      - my-network
+      networks:
+        - my-network
 
   app:
     image: myapp
     container_name: myapp
     environment:
       - PORT=8899
-      - MASTER_DB_URI=postgresql://postgres:masterpassword@postgres-master:5432/mydb
-      - SLAVE_DB_URI=postgresql://postgres:slavepassword@postgres-slave:5432/mydb
+      - MASTER_DB_URI=postgresql://user:password@postgres_primary:5432/mydb
+      - SLAVE_DB_URI=postgresql://replicator:replicator_password@postgres_replica:5432/mydb
     ports:
       - "8000:8899"
     depends_on:
-      - postgres-master
-      - postgres-slave
+      - postgres_primary
+      - postgres_replica
     networks:
       - my-network
 
-  adminer:
-    image: adminer
-    container_name: adminer
-    environment:
-      ADMINER_DEFAULT_SERVER: mysql
-    ports:
-      - "8080:8080"
-    networks:
-      - my-network
+#  adminer:
+#    image: adminer
+#    container_name: adminer
+#    environment:
+#      ADMINER_DEFAULT_SERVER: mysql
+#    ports:
+#      - "8080:8080"
+#    networks:
+#      - my-network
 
 networks:
   my-network:
-
-volumes:
-  master_data:
-  slave_data:
