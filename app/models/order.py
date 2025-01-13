@@ -5,10 +5,12 @@ from app.models.database import Base
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
+
 class OrderStatus(PyEnum):
     pending = "Pending"
     accepted = "Accepted"
     rejected = "Rejected"
+
 
 class Order(Base):
     __tablename__ = "orders"
@@ -19,6 +21,7 @@ class Order(Base):
     count = Column(Integer, nullable=False)
     address = Column(String, nullable=False)
     status = Column(Enum(OrderStatus), default=OrderStatus.pending)  # Default is Pending
+
 
 class OrderScheme:
     # Enum for OrderStatus
@@ -42,8 +45,11 @@ class OrderScheme:
     # Schema for reading an order (includes `id`)
     class OrderRead(OrderBase):
         id: int
+
         class Config:
             orm_mode = True  # Enables ORM mapping for SQLAlchemy models
+
+
 class OrderDB:
     @staticmethod
     def get_order_by_id(order_id: int, db: Session):

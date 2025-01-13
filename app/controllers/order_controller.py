@@ -5,10 +5,12 @@ from app.models.order import Order, OrderScheme, OrderScheme, OrderDB
 
 router = APIRouter()
 
+
 @router.post("/", response_model=OrderScheme.OrderRead)
 def create_order(order: OrderScheme.OrderCreate, db: Session = Depends(get_db_master)):
     new_order = OrderDB.create_order(order, db)
     return new_order
+
 
 @router.put("/{order_id}", response_model=OrderScheme.OrderRead)
 def update_order(order_id: int, order: OrderScheme.OrderCreate, db: Session = Depends(get_db_master)):
@@ -16,6 +18,7 @@ def update_order(order_id: int, order: OrderScheme.OrderCreate, db: Session = De
     if not db_order:
         raise HTTPException(status_code=404, detail="Order not found")
     return db_order
+
 
 @router.get("/{order_id}/status", response_model=dict)
 def get_order_status(order_id: int, db: Session = Depends(get_db_slave)):

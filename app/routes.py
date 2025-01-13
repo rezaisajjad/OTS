@@ -10,4 +10,3 @@ router.include_router(order_controller.router, prefix="/orders", tags=["orders"]
 
 app.include_router(main_controller.router, prefix="", tags=["main"])
 app.include_router(router, prefix="/api", tags=["api"])
-
