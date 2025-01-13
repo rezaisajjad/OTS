@@ -1,6 +1,3 @@
-import time
-time.sleep(5)
-
 import uvicorn
 from app.routes import app
 from app.config import PORT
