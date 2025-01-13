@@ -49,6 +49,16 @@ services:
     networks:
       - my-network
 
+  adminer:
+    image: adminer
+    container_name: adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "8080:8080"
+    networks:
+      - my-network
+
 networks:
   my-network:
 
