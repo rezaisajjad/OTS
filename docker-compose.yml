@@ -118,5 +118,6 @@ x-postgres-common:
     depends_on:
       - gitlab-server
 
+
 networks:
   my-network:
