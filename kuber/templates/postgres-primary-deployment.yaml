@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose-windows-amd64.exe convert
+    kompose.version: 1.35.0 (9532ceef3)
+  labels:
+    io.kompose.service: postgres-primary
+  name: postgres-primary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: postgres-primary
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose-windows-amd64.exe convert
+        kompose.version: 1.35.0 (9532ceef3)
+      labels:
+        io.kompose.service: postgres-primary
+    spec:
+      containers:
+        - args:
+            - postgres
+            - -c
+            - wal_level=replica
+            - -c
+            - hot_standby=on
+            - -c
+            - max_wal_senders=10
+            - -c
+            - max_replication_slots=10
+            - -c
+            - hot_standby_feedback=on
+          env:
+            - name: POSTGRES_DB
+              value: mydb
+            - name: POSTGRES_HOST_AUTH_METHOD
+              value: |-
+                scram-sha-256
+                host replication all 0.0.0.0/0 md5
+            - name: POSTGRES_INITDB_ARGS
+              value: --auth-host=scram-sha-256
+            - name: POSTGRES_PASSWORD
+              value: password
+            - name: POSTGRES_USER
+              value: user
+          image: postgres:13
+          name: postgres-primary
+          ports:
+            - containerPort: 5432
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /docker-entrypoint-initdb.d/00_init.sql
+              name: postgres-primary-cm0
+              subPath: 00_init.sql
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            items:
+              - key: 00_init.sql
+                path: 00_init.sql
+            name: postgres-primary-cm0
+          name: postgres-primary-cm0
