@@ -10,8 +10,6 @@ x-postgres-common:
     retries: 5
 
 
-services:
-
   postgres_primary:
       <<: *postgres-common
       ports:
@@ -73,15 +71,52 @@ services:
     networks:
       - my-network
 
-#  adminer:
-#    image: adminer
-#    container_name: adminer
-#    environment:
-#      ADMINER_DEFAULT_SERVER: mysql
-#    ports:
-#      - "8080:8080"
-#    networks:
-#      - my-network
+  adminer:
+    image: adminer
+    container_name: adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "8080:8080"
+    networks:
+      - my-network
+
+  gitlab-server:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab-server
+    environment:
+      GITLAB_ROOT_EMAIL: "admin@admin.com"
+      GITLAB_ROOT_PASSWORD: "Abcd@0123456789"
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://gitlab-server'
+        puma['worker_processes'] = 0 # disable cluster mode to avoid more memory usage
+    volumes:
+      - ./gitlab/config:/etc/gitlab
+      - ./gitlab/logs:/var/log/gitlab
+      - ./gitlab/data:/var/opt/gitlab
+    ports:
+      - '8088:80'
+    networks:
+      - my-network
+  
+  gitlab-runner:
+    image: gitlab/gitlab-runner:latest
+    container_name: gitlab-runner
+    restart: always
+    volumes:
+      - './gitlab-runner/config:/etc/gitlab-runner'
+      - '/var/run/docker.sock:/var/run/docker.sock'
+    environment:
+      - RUNNER_NAME=gitlab-runner
+      - REGISTER_NON_INTERACTIVE=true
+      - RUNNER_EXECUTOR=docker
+      - DOCKER_IMAGE=alpine:latest
+      - GITLAB_CI_SERVER_URL=http://gitlab-server:80
+      - REGISTRATION_TOKEN=GR1348941ULLcXtf1kmn3z8hKtnFM
+    networks:
+      - my-network
+    depends_on:
+      - gitlab-server
 
 networks:
   my-network:
