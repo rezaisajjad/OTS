@@ -106,10 +106,11 @@ services:
     image: gitlab/gitlab-runner:latest
     container_name: gitlab-runner
     volumes:
-      - ./config:/etc/gitlab-runner
+      - ./gitlab-runner/config:/etc/gitlab-runner
       - /var/run/docker.sock:/var/run/docker.sock
     restart: always
     entrypoint: "/bin/bash -c 'gitlab-runner register --non-interactive --url http://gitlab-server --registration-token GR13489418n2yDdAK3fugKnxzmn3k --description \"codechecker\" --executor shell && gitlab-runner run'"
+    # entrypoint: "/bin/bash -c 'gitlab-runner register --non-interactive --url http://gitlab-server --registration-token GR13489418n2yDdAK3fugKnxzmn3k --description \"codechecker\" --executor docker --docker-image alpine:latest && gitlab-runner run'"
     networks:
       - my-network
 
