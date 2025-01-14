@@ -1,3 +1,5 @@
+version: '3.8'
+
 x-postgres-common:
   &postgres-common
   image: postgres
@@ -9,6 +11,7 @@ x-postgres-common:
     timeout: 5s
     retries: 5
 
+services:
 
   postgres_primary:
       <<: *postgres-common
@@ -102,22 +105,13 @@ x-postgres-common:
   gitlab-runner:
     image: gitlab/gitlab-runner:latest
     container_name: gitlab-runner
-    restart: always
     volumes:
-      - './gitlab-runner/config:/etc/gitlab-runner'
-      - '/var/run/docker.sock:/var/run/docker.sock'
-    environment:
-      - RUNNER_NAME=gitlab-runner
-      - REGISTER_NON_INTERACTIVE=true
-      - RUNNER_EXECUTOR=docker
-      - DOCKER_IMAGE=alpine:latest
-      - GITLAB_CI_SERVER_URL=http://gitlab-server:80
-      - REGISTRATION_TOKEN=GR1348941ULLcXtf1kmn3z8hKtnFM
+      - ./config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: always
+    entrypoint: "/bin/bash -c 'gitlab-runner register --non-interactive --url http://gitlab-server --registration-token GR13489418n2yDdAK3fugKnxzmn3k --description \"codechecker\" --executor shell && gitlab-runner run'"
     networks:
       - my-network
-    depends_on:
-      - gitlab-server
-
 
 networks:
   my-network:
