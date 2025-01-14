@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose-windows-amd64.exe convert
+    kompose.version: 1.35.0 (9532ceef3)
+  labels:
+    io.kompose.service: postgres-replica
+  name: postgres-replica
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: postgres-replica
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose-windows-amd64.exe convert
+        kompose.version: 1.35.0 (9532ceef3)
+      labels:
+        io.kompose.service: postgres-replica
+    spec:
+      securityContext:
+          runAsUser: 999  # Use PostgreSQL's UID
+      containers:
+        - args:
+            - bash
+            - -c
+            - |2
+              echo "Delaying replica startup by 10 seconds...";
+              sleep 10;
+              echo "Starting PostgreSQL replica...";
+              until pg_basebackup --pgdata=/var/lib/postgresql/data -R --slot=replication_slot --host=postgres-primary --port=5432
+              do
+              echo 'Waiting for primary to connect...'
+              sleep 1s
+              done
+              echo 'Backup done, starting replica...'
+              chmod 0700 /var/lib/postgresql/data
+              postgres
+          env:
+            - name: PGPASSWORD
+              value: replicator_password
+            - name: PGUSER
+              value: replicator
+          image: postgres:13
+          name: postgres-replica
+          ports:
+            - containerPort: 5432
+              protocol: TCP
+      restartPolicy: Always
