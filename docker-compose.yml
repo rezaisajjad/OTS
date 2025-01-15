@@ -5,11 +5,6 @@ x-postgres-common:
   image: postgres
   user: postgres
   restart: always
-  healthcheck:
-    test: 'pg_isready -U user --dbname=postgres'
-    interval: 10s
-    timeout: 5s
-    retries: 5
 
 services:
 
