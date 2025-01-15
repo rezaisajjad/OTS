@@ -173,3 +173,4 @@ cython_debug/
 
 gitlab/
 gitlab-runner/
+gitlab_deploy/gitlab
