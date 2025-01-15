@@ -169,3 +169,8 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+
+gitlab/
+gitlab-runner/
+gitlab_deploy/gitlab

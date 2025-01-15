@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: C:\Users\User\PycharmProjects\OTS-master\kompose-windows-amd64.exe convert
+    kompose.version: 1.35.0 (9532ceef3)
+  labels:
+    io.kompose.service: gitlab-runner
+  name: gitlab-runner
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: gitlab-runner
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: C:\Users\User\PycharmProjects\OTS-master\kompose-windows-amd64.exe convert
+        kompose.version: 1.35.0 (9532ceef3)
+      labels:
+        io.kompose.service: gitlab-runner
+    spec:
+      hostNetwork: true
+      containers:
+        - command:
+            - /bin/bash
+            - -c
+            - gitlab-runner register --non-interactive --url http://127.0.0.1:8088 --registration-token nKSZ_VGyvmtscnq-WWPi --description "codechecker" --executor shell && gitlab-runner run
+          image: gitlab/gitlab-runner:latest
+          name: gitlab-runner
+          volumeMounts:
+            - mountPath: /etc/gitlab-runner
+              name: gitlab-runner-writable
+      restartPolicy: Always
+      volumes:
+          - name: gitlab-runner-writable
+            emptyDir: {}

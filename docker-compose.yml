@@ -1,3 +1,5 @@
+version: '3.8'
+
 x-postgres-common:
   &postgres-common
   image: postgres:13
@@ -67,15 +69,28 @@ services:
     networks:
       - my-network
 
-#  adminer:
-#    image: adminer
-#    container_name: adminer
-#    environment:
-#      ADMINER_DEFAULT_SERVER: mysql
-#    ports:
-#      - "8080:8080"
-#    networks:
-#      - my-network
+  adminer:
+    image: adminer
+    container_name: adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "8080:8080"
+    networks:
+      - my-network
+  
+  gitlab-runner:
+    image: gitlab/gitlab-runner:latest
+    container_name: gitlab-runner
+    volumes:
+      - ./gitlab-runner/config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: always
+    entrypoint: "/bin/bash -c 'gitlab-runner register --non-interactive --url http://gitlab-server:80 --registration-token nKSZ_VGyvmtscnq-WWPi --description \"codechecker\" --executor shell && gitlab-runner run'"
+  # entrypoint: "/bin/bash -c 'gitlab-runner register --non-interactive --url http://gitlab-server --registration-token GR13489418n2yDdAK3fugKnxzmn3k --description \"codechecker\" --executor docker --docker-image alpine:latest && gitlab-runner run'"
+    networks:
+      - my-network
 
 networks:
   my-network:
+    external: true
