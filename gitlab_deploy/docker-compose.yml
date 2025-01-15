@@ -9,7 +9,7 @@ services:
       GITLAB_ROOT_EMAIL: "admin@admin.com"
       GITLAB_ROOT_PASSWORD: "Abcd@0123456789"
       GITLAB_OMNIBUS_CONFIG: |
-        external_url 'http://gitlab-server'
+        external_url 'http://localhost'
         puma['worker_processes'] = 0 # disable cluster mode to avoid more memory usage
     volumes:
       - ./gitlab/config:/etc/gitlab
