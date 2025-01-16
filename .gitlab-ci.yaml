@@ -1,0 +1,36 @@
+stages:
+  - build
+  - push
+
+variables:
+  DOCKER_HUB_USERNAME: "40031042"
+  DOCKER_HUB_PASSWORD: "dckr_pat_FP85TNDD0Rszn9WfE4lex5IsKWI"
+  IMAGE_NAME: "40031042/ots-app"
+
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - echo "Building Docker image..."
+    - docker build -t $IMAGE_NAME .
+    - docker save $IMAGE_NAME > image.tar
+  artifacts:
+    paths:
+      - image.tar
+
+push:
+  stage: push
+  image: docker:latest
+  services:
+    - docker:dind
+  dependencies:
+    - build
+  script:
+    - echo "Logging in to Docker Hub..."
+    - echo "$DOCKER_HUB_PASSWORD" | docker login -u "$DOCKER_HUB_USERNAME" --password-stdin
+    - echo "Loading Docker image..."
+    - docker load < image.tar
+    - echo "Pushing Docker image to Docker Hub..."
+    - docker push $IMAGE_NAME
